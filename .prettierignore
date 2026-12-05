@@ -1,0 +1,4 @@
+# Prettier already skips everything in .gitignore
+.claude/
+bun.lock
+CHANGELOG.md
