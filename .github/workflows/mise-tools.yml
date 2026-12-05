@@ -1,0 +1,111 @@
+# Dependabot cannot read mise.toml, so this keeps the pinned tools (and the Bun image in the
+# Dockerfile, which must match mise.toml) up to date through a weekly pull request.
+name: Mise tools
+
+on:
+  schedule:
+    - cron: '0 12 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mise-tools
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Bump Bun
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BRANCH: ci/update-mise-tools
+      LEFTHOOK: '0'
+    steps:
+      - name: Generate release app token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          # The app token lets the pull request trigger CI; GITHUB_TOKEN pushes do not
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Install mise tools
+        uses: jdx/mise-action@v5
+
+      - name: Bump versions
+        run: |
+          set -euo pipefail
+          mise upgrade --bump
+          bun=$(sed -nE 's/^bun = "(.*)"/\1/p' mise.toml)
+          sed -i -E "s|^FROM oven/bun:[^ ]+|FROM oven/bun:$bun|" Dockerfile
+          git diff -- mise.toml Dockerfile > "$RUNNER_TEMP/tools.diff"
+
+      - name: Validate with the new versions
+        run: |
+          set -euo pipefail
+          git diff --quiet -- mise.toml Dockerfile && exit 0
+          mise install
+          bun install --frozen-lockfile
+          bun run test
+          bun run typecheck
+          bun run build
+          bun run lint:actions
+          docker build -t dualsense-test-check .
+
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          TITLE: 'build(deps): update mise tools'
+        run: |
+          set -euo pipefail
+          number=$(gh pr list --base main --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if git diff --quiet -- mise.toml Dockerfile; then
+            if [ -n "$number" ]; then
+              gh pr close "$number" --comment 'The tools are already up to date on main.'
+            fi
+            exit 0
+          fi
+
+          remote_ref="refs/heads/$BRANCH"
+          remote_sha=$(git ls-remote --heads origin "$remote_ref" | cut -f 1)
+          if [ -n "$remote_sha" ]; then
+            git fetch --no-tags origin "$remote_ref"
+          fi
+
+          if [ -n "$remote_sha" ] && git diff --quiet "$remote_sha" -- mise.toml Dockerfile; then
+            if [ -n "$number" ]; then exit 0; fi
+          else
+            bot="${APP_SLUG}[bot]"
+            git config user.name "$bot"
+            git config user.email "$(gh api "users/$APP_SLUG%5Bbot%5D" --jq .id)+$bot@users.noreply.github.com"
+            git add -- mise.toml Dockerfile
+            git commit -m "$TITLE"
+            git push "--force-with-lease=$remote_ref:$remote_sha" origin "HEAD:$remote_ref"
+          fi
+
+          {
+            echo "Updates the tools pinned in \`mise.toml\` and the Bun image in the \`Dockerfile\`."
+            echo
+            echo '```diff'
+            grep -E '^[-+][^-+]' "$RUNNER_TEMP/tools.diff"
+            echo '```'
+            echo
+            echo 'Tests, typecheck, the site build and the Docker build passed with these versions in this workflow.'
+          } > "$RUNNER_TEMP/mise-pr.md"
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$TITLE" --body-file "$RUNNER_TEMP/mise-pr.md"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/mise-pr.md"
+          fi

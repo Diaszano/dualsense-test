@@ -1,0 +1,14 @@
+# Allowlist: send only what the image needs, so new files (.env, logs, docs, tool caches)
+# never reach the build context by accident
+*
+
+# Build stage
+!package.json
+!bun.lock
+!astro.config.mjs
+!tsconfig.json
+!src/
+!public/
+
+# Runtime stage
+!nginx.conf

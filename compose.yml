@@ -1,0 +1,7 @@
+services:
+  web:
+    build: .
+    image: ghcr.io/diaszano/dualsense-test:latest
+    ports:
+      - '8080:8080'
+    restart: unless-stopped
