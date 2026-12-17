@@ -2,3 +2,20 @@
 actionlint = "1.7.12"
 bun = "1.4.5"
 shellcheck = "0.11.0"
+
+# The tasks call the scripts of package.json.
+[tasks.fmt-check]
+run = "bun run format:check"
+
+[tasks.lint]
+run = ["bun run lint", "bun run lint:actions", "bun run typecheck"]
+
+[tasks.test]
+run = "bun run test"
+
+[tasks.build]
+run = "bun run build"
+
+# .github/workflows/ci.yml runs this same task.
+[tasks.ci]
+depends = ["fmt-check", "lint", "test", "build"]

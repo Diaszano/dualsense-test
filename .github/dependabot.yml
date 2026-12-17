@@ -1,0 +1,41 @@
+# Tools pinned in mise.toml are not covered here: .github/workflows/mise-tools.yml bumps them.
+version: 2
+updates:
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '09:00'
+      timezone: 'America/Sao_Paulo'
+    # Skip releases younger than a few days to dodge compromised or broken publishes
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: 'ci'
+      include: 'scope'
+    groups:
+      actions:
+        patterns: ['*']
+
+  # Dependencies that ship in the artifact use "fix", so semantic-release cuts a version
+  - package-ecosystem: 'bun'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '09:00'
+      timezone: 'America/Sao_Paulo'
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: 'fix'
+      prefix-development: 'chore'
+      include: 'scope'
+    groups:
+      production:
+        dependency-type: 'production'
+        update-types: ['minor', 'patch']
+      development:
+        dependency-type: 'development'
+        update-types: ['minor', 'patch']
