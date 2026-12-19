@@ -1316,10 +1316,12 @@ async function run() {
         render();
         if (playMicrophoneRecording) {
           const playback = el('actions').querySelector('audio');
-          playback?.play().catch(() => {
+          playback?.play().catch((error: unknown) => {
             if (active === 'mic' && generation === epoch) {
               message =
-                'O navegador bloqueou a reprodução automática. Use o botão de reprodução para ouvir.';
+                error instanceof DOMException && error.name === 'NotAllowedError'
+                  ? 'O navegador bloqueou a reprodução automática. Use o botão de reprodução para ouvir.'
+                  : 'Não foi possível reproduzir a gravação. Tente gravar novamente.';
               read();
             }
           });

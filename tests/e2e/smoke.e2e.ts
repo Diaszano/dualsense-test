@@ -51,6 +51,41 @@ afterAll(async () => {
 });
 
 describe('workbench', () => {
+  test('permite reproduzir uma gravação temporária', async () => {
+    const { page, errors } = await open();
+    const loaded = await page.evaluate(async () => {
+      const bytes = new Uint8Array(8044);
+      const view = new DataView(bytes.buffer);
+      const write = (offset: number, text: string) =>
+        [...text].forEach((char, index) => view.setUint8(offset + index, char.charCodeAt(0)));
+      write(0, 'RIFF');
+      view.setUint32(4, bytes.length - 8, true);
+      write(8, 'WAVEfmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, 8000, true);
+      view.setUint32(28, 8000, true);
+      view.setUint16(32, 1, true);
+      view.setUint16(34, 8, true);
+      write(36, 'data');
+      view.setUint32(40, bytes.length - 44, true);
+      bytes.fill(128, 44);
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+      try {
+        const audio = new Audio(url);
+        return await new Promise<boolean>((resolve) => {
+          audio.onloadeddata = () => resolve(true);
+          audio.onerror = () => resolve(false);
+        });
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    });
+    expect(loaded).toBe(true);
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 30_000);
   test('loads with 3D canvas and no console or CSP errors', async () => {
     const { page, errors } = await open();
     expect(await page.locator('h1').textContent()).toBe('Bancada de diagnóstico');
