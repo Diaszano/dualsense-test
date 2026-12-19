@@ -44,3 +44,48 @@ jobs:
       # The same task runs locally: fmt-check, lint, test and build of mise.toml
       - name: Format, lint, test and build
         run: mise run ci
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Setup project
+        uses: Diaszano/workflows/actions/setup@v2
+        with:
+          install: bun install --frozen-lockfile
+          cache-paths: ~/.bun/install/cache
+          cache-key-files: bun.lock
+      - name: Install Chromium
+        run: bunx playwright install --with-deps chromium
+      - name: Browser smoke tests
+        run: bun run test:e2e
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: dualsense-test:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test the container
+        run: |
+          set -euo pipefail
+          docker run -d --name dualsense-test -p 8080:8080 dualsense-test:ci
+          for _ in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' dualsense-test)" = healthy ] && break
+            sleep 1
+          done
+          [ "$(docker inspect -f '{{.State.Health.Status}}' dualsense-test)" = healthy ]
+          curl -fsS -o /dev/null http://localhost:8080/dualsense-test/
+          curl -fsS -o /dev/null http://localhost:8080/dualsense-test/assets/dualsense.glb
