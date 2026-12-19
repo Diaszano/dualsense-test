@@ -17,5 +17,10 @@ jobs:
     uses: Diaszano/workflows/.github/workflows/mise-tools.yml@v2
     with:
       install: bun install --frozen-lockfile
+      post-bump: |
+        bun=$(sed -nE 's/^bun = "(.*)"/\1/p' mise.toml)
+        sed -i -E "s|^FROM oven/bun:[^ ]+|FROM oven/bun:$bun|" Dockerfile
+      validate: mise run ci && docker build -t dualsense-test-check .
+      paths: mise.toml Dockerfile
     secrets:
       RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
