@@ -1,0 +1,12 @@
+name: Setup project
+description: Install the tools pinned in mise.toml and the locked dependencies.
+
+runs:
+  using: composite
+  steps:
+    - name: Install mise tools
+      uses: jdx/mise-action@v5
+
+    - name: Install dependencies
+      shell: bash
+      run: bun install --frozen-lockfile

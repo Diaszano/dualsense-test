@@ -1,0 +1,31 @@
+name: Pages
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  pages:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: Diaszano/workflows/.github/workflows/pages.yml@v2
+    with:
+      ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      build: mise run build
+      path: dist
+      install: bun install --frozen-lockfile
+      cache-paths: ~/.bun/install/cache
+      cache-key-files: bun.lock
