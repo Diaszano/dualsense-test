@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/Diaszano/dualsense-test/compare/v1.0.0...v1.0.1) (2026-12-21)
+
+### Bug Fixes
+
+* **deps:** bump astro from 7.5.1 to 7.5.2 in the production group ([#9](https://github.com/Diaszano/dualsense-test/issues/9)) ([63f28ac](https://github.com/Diaszano/dualsense-test/commit/63f28ac72a40e37d8f7c0c25cb00f41412026293))
+
 ## 1.0.0 (2026-12-19)
 
 ### Features
