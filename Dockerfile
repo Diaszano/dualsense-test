@@ -1,5 +1,5 @@
 # Build the static site (Astro) with Bun
-FROM oven/bun:1.4.5 AS build
+FROM oven/bun:1.5.0 AS build
 
 WORKDIR /app
 
