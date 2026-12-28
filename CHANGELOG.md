@@ -1,3 +1,9 @@
+## [1.0.2](https://github.com/Diaszano/dualsense-test/compare/v1.0.1...v1.0.2) (2026-12-28)
+
+### Bug Fixes
+
+* **deps:** bump the production group with 2 updates ([#12](https://github.com/Diaszano/dualsense-test/issues/12)) ([75e3d1e](https://github.com/Diaszano/dualsense-test/commit/75e3d1ee7e4668ce2b9ca0612c4eda0e75412ede))
+
 ## [1.0.1](https://github.com/Diaszano/dualsense-test/compare/v1.0.0...v1.0.1) (2026-12-21)
 
 ### Bug Fixes
